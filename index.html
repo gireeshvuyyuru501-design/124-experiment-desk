@@ -1,0 +1,31 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Workroom</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#172724;font:16px system-ui}main{max-width:1180px;margin:auto;padding:0 30px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:24px 0;border-bottom:1px solid #cbd2cb}strong{font-size:21px;letter-spacing:-1px}i{display:inline-block;width:19px;height:19px;background:var(--ink);border-radius:50% 50% 0;margin-right:9px}small,footer{font:12px monospace;text-transform:uppercase;letter-spacing:1px}h1{font:normal clamp(38px,5vw,69px) Georgia;margin:24px 0 6px;letter-spacing:-2px}p{margin:0 0 24px;line-height:1.55;color:#53615c}section{display:grid;grid-template-columns:35% 1fr;gap:20px}article{padding:24px;border-radius:16px;background:white;border:1px solid #dedfd9;min-width:0}article:first-child{background:#182927;color:#fff}textarea{display:block;width:100%;height:296px;color:#c2ead7;background:none;border:0;margin:14px 0;resize:vertical;font:14px/1.5 monospace;tab-size:2}button{border:none;border-radius:9px;padding:12px 17px;font:bold 14px system-ui;background:var(--ink);color:white;cursor:pointer}button:hover{filter:brightness(1.15)}button:disabled{opacity:.55}article:first-child button{background:#d2f59f;color:#172724;width:100%}button#reset{width:auto;background:none;color:#eee;padding:4px}#items{margin:9px 0 20px}.item{padding:14px 0;border-bottom:1px solid #e9ebe5;overflow-wrap:anywhere}.track{background:#edeFEb;height:7px;border-radius:8px;margin:9px 0}.bar{height:100%;border-radius:8px;background:var(--ink)}.item span{font-size:14px;color:#50605a}b{font-variant-numeric:tabular-nums}#export{background:#edf0eb;color:#213630}#note{line-height:1.5;margin-top:12px}details{padding:18px 0;line-height:1.6}summary{cursor:pointer;font-weight:600}footer{border-top:1px solid #ccd3cb;padding:18px 0;color:#50605a}@media(max-width:740px){section{grid-template-columns:1fr}main{padding:0 14px}textarea{height:190px}}
+</style>
+<main><header><strong><i></i>Workroom</strong><small id="team"></small></header><h1></h1><p id="question"></p>
+<section><article><div class=row><small>Input / JSON</small><button id=reset>Reset ↺</button></div><textarea aria-label="Sample data" spellcheck=false></textarea><button id=run>Run analysis →</button></article>
+<article><div class=row><small id=unit></small><button id=export>Export CSV ↓</button></div><div id=items></div><button id=brief>Explain with Ollama</button><div role=status id=note></div></article></section>
+<details><summary>Method and limitations</summary><div id=method></div></details><footer>Girish Vuyyuru <span>Local demo · Synthetic data</span></footer></main>
+<script>
+const $=s=>document.querySelector(s),input=$('textarea'),note=$('#note'),items=$('#items')
+let rows=[],sample
+function el(parent,tag,cls,text=''){let n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n}
+function valid(ok){$('#export').disabled=$('#brief').disabled=!ok}
+input.oninput=()=>{valid(false);items.replaceChildren();note.textContent='Rerun to refresh results.'}
+async function run(explain=false){
+ valid(false);input.disabled=$('#reset').disabled=$('#run').disabled=true
+ note.textContent=explain?'Waiting for local qwen2.5:3b…':''
+ if(!explain)items.replaceChildren()
+ try{
+ let res=await fetch(explain?'/brief':'/run',{method:'POST',headers:{'Content-Type':'application/json'},body:input.value}),data=await res.json()
+ if(!res.ok)throw Error(data.error)
+ if(explain){note.textContent='AI draft · '+data.text;return}
+ rows=data
+ for(let r of rows){let row=el(items,'div','item'),line=el(row,'div','row');el(line,'b','',r.label);el(line,'b','',r.score+' / 100');el(el(row,'div','track'),'div','bar').style.width=r.score+'%';el(row,'span','',r.evidence)}
+ }catch(e){note.textContent=e.message}finally{valid(!!items.children.length);input.disabled=$('#reset').disabled=$('#run').disabled=false}
+}
+$('#run').onclick=()=>run();$('#brief').onclick=()=>run(true)
+$('#reset').onclick=()=>{input.value=sample;run()}
+$('#export').onclick=()=>{let a=document.createElement('a'),csv=['Label,Score,Evidence',...rows.map(r=>[r.label,r.score,r.evidence].map(v=>'"'+String(v).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(','))].join('\r\n');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=document.title+'.csv';a.click();URL.revokeObjectURL(a.href)}
+fetch('/data').then(r=>r.json()).then(d=>{let m=d.meta;document.documentElement.style.setProperty('--ink',['#006951','#94412b','#3257a0','#765094','#a15216'][m.id%5]);$('h1').textContent=document.title=m.name;$('#team').textContent=m.id+' / '+m.team;$('#question').textContent=m.question;$('#unit').textContent=m.unit;$('#method').textContent=m.method+' '+m.limit;sample=JSON.stringify(d.sample,null,2).replace(/\[\s+([^\[\]]+)\]/g,(_,a)=>'['+a.trim().replace(/,\s+/g,', ')+']');$('#reset').click()})
+</script>

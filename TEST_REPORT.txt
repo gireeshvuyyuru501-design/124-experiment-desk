@@ -1,0 +1,11 @@
+test_bad_input (test_app.Tests.test_bad_input) ... ok
+test_mock_local_brief (test_app.Tests.test_mock_local_brief) ... ok
+test_range (test_app.Tests.test_range) ... ok
+test_reference (test_app.Tests.test_reference) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.017s
+
+OK
+
+Chromium: sample, changed results, export, invalid input and reset passed. Ollama mocked only.
